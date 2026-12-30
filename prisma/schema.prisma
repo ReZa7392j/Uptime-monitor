@@ -1,0 +1,50 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum HttpMethod {
+  GET
+  HEAD
+}
+
+model Monitor {
+  id              Int        @id @default(autoincrement())
+  name            String     @db.VarChar(100)
+  url             String     @db.VarChar(2048)
+  method          HttpMethod @default(GET)
+  intervalSeconds Int        @default(60) @map("interval_seconds")
+  timeoutMs       Int        @default(5000) @map("timeout_ms")
+  // null = هر کد 2xx یا 3xx یعنی سالم
+  expectedStatus  Int?       @map("expected_status")
+  isActive        Boolean    @default(true) @map("is_active")
+  nextCheckAt     DateTime   @default(now()) @map("next_check_at") @db.Timestamptz(3)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  checks Check[]
+
+  @@index([isActive, nextCheckAt])
+  @@map("monitors")
+}
+
+model Check {
+  id             Int      @id @default(autoincrement())
+  monitorId      Int      @map("monitor_id")
+  isUp           Boolean  @map("is_up")
+  statusCode     Int?     @map("status_code")
+  responseTimeMs Int      @map("response_time_ms")
+  error          String?  @db.VarChar(500)
+  checkedAt      DateTime @default(now()) @map("checked_at") @db.Timestamptz(3)
+
+  monitor Monitor @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+
+  @@index([monitorId, checkedAt(sort: Desc)])
+  @@map("checks")
+}
