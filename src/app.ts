@@ -18,3 +18,5 @@ app.use((_req, res) => {
   res.status(404).json({ error: "Not found" });
 });
 app.use(errorHandler);
+const x: number = "salam";
+const x: number = "salam";
