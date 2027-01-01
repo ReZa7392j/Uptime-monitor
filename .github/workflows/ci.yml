@@ -8,6 +8,20 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:                 # یه دیتابیس موقت کنار job
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
     steps:
@@ -16,10 +30,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      
       - run: npm ci
       - run: npm run build
-
+      - run: npx prisma migrate deploy   # ساخت جدول‌ها
+      - run: npm test
   web:
     runs-on: ubuntu-latest
     defaults:
